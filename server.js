@@ -6,10 +6,13 @@ const { spawn } = require('child_process');
 
 const APP_PORT = parseInt(process.env.APP_PORT || '3000', 10);
 const APP_HOST = process.env.APP_HOST || '0.0.0.0';
-const SESSION_PORT_START = parseInt(process.env.SESSION_PORT_START || '5000', 10);
-const SESSION_PORT_END = parseInt(process.env.SESSION_PORT_END || '5100', 10);
+const SESSION_PORT_START = parseInt(process.env.SESSION_PORT_START || '12340', 10);
+const SESSION_PORT_END = parseInt(process.env.SESSION_PORT_END || '12349', 10);
 const STATIC_DIR = path.join(__dirname, 'public');
-const SESSION_SCRIPT = path.join(__dirname, 'session-placeholder.sh');
+const SESSION_SCRIPTS = {
+  scriptA: path.join(__dirname, 'session-placeholder.sh'),
+  scriptB: path.join(__dirname, 'session-placeholder-b.sh')
+};
 const SESSION_LOG_DIR = path.join(__dirname, 'session_logs');
 const CONFIG_PATH = path.join(__dirname, 'config.json');
 
@@ -17,7 +20,8 @@ let baseConfigSnapshot = {
   sessionId: null,
   owner: '',
   port: null,
-  createdAt: null
+  createdAt: null,
+  script: 'scriptA'
 };
 
 try {
@@ -35,7 +39,7 @@ try {
   console.error('Failed to initialize session log directory', error);
 }
 
-/** @type {Array<{id:number, owner:string, port:number, createdAt:string, pid:number|null}>} */
+/** @type {Array<{id:number, owner:string, port:number, createdAt:string, pid:number|null, script:string}>} */
 const sessions = [];
 let nextSessionId = 1;
 /** @type {Map<number, import('child_process').ChildProcess>} */
@@ -107,7 +111,8 @@ async function applySessionConfig(session) {
     sessionId: session.id,
     owner: session.owner,
     port: session.port,
-    createdAt: session.createdAt
+    createdAt: session.createdAt,
+    script: session.script
   };
   await fs.promises.writeFile(CONFIG_PATH, JSON.stringify(nextConfig, null, 2), 'utf8');
 }
@@ -202,9 +207,16 @@ async function handleCreateSession(req, res) {
   }
 
   const owner = typeof payload.owner === 'string' ? payload.owner.trim() : '';
+  const scriptKey = typeof payload.script === 'string' ? payload.script.trim() : 'scriptA';
+  const scriptPath = SESSION_SCRIPTS[scriptKey];
 
   if (!owner) {
     respondJson(res, 400, { error: 'Owner name is required' });
+    return;
+  }
+
+  if (!scriptPath) {
+    respondJson(res, 400, { error: 'Invalid script selection' });
     return;
   }
 
@@ -216,7 +228,7 @@ async function handleCreateSession(req, res) {
   }
 
   try {
-    await fs.promises.access(SESSION_SCRIPT, fs.constants.X_OK);
+    await fs.promises.access(scriptPath, fs.constants.X_OK);
   } catch (error) {
     respondJson(res, 500, { error: 'Session script is missing or not executable' });
     return;
@@ -227,7 +239,8 @@ async function handleCreateSession(req, res) {
     owner,
     port: availablePort,
     createdAt: new Date().toISOString(),
-    pid: null
+    pid: null,
+    script: scriptKey
   };
 
   let previousConfigRaw = null;
@@ -314,13 +327,16 @@ function finalizeSession(sessionId) {
 
 function startPlaceholderSession(session) {
   return new Promise((resolve, reject) => {
-    const child = spawn(SESSION_SCRIPT, [], {
+    const scriptPath = SESSION_SCRIPTS[session.script] || SESSION_SCRIPTS.scriptA;
+    const args = session.script === 'scriptB' ? ['-p', String(session.port)] : [];
+    const child = spawn(scriptPath, args, {
       cwd: process.cwd(),
       env: {
         ...process.env,
         SESSION_ID: String(session.id),
         SESSION_OWNER: session.owner,
         SESSION_PORT: String(session.port),
+        SESSION_SCRIPT_NAME: session.script,
         SESSION_LOG_DIR,
         SESSION_CONFIG_PATH: CONFIG_PATH
       },

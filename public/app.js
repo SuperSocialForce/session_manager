@@ -1,6 +1,7 @@
 (() => {
   const sessionForm = document.getElementById('sessionForm');
   const ownerInput = document.getElementById('owner');
+  const scriptSelect = document.getElementById('script');
   const createButton = document.getElementById('createSessionButton');
   const createButtonSpinner = createButton.querySelector('.spinner');
   const createButtonLabel = createButton.querySelector('.button-label');
@@ -23,6 +24,14 @@
     hour: '2-digit',
     minute: '2-digit'
   });
+  const scriptLabels = {
+    scriptA: 'Script A',
+    scriptB: 'Script B'
+  };
+  const scriptBadgeClassMap = {
+    scriptA: 'badge badge--accent',
+    scriptB: 'badge badge--danger'
+  };
 
   let sessions = [];
   let loadingCount = 0;
@@ -38,6 +47,9 @@
 
     const busy = loadingCount > 0;
     ownerInput.disabled = busy;
+    if (scriptSelect) {
+      scriptSelect.disabled = busy;
+    }
     createButton.disabled = busy;
     refreshButton.disabled = busy;
     createButtonSpinner.hidden = !busy;
@@ -151,12 +163,20 @@
   }
 
   function formatSession(rawSession) {
+    const scriptKey = Object.prototype.hasOwnProperty.call(scriptLabels, rawSession.script)
+      ? rawSession.script
+      : 'scriptA';
     const createdAt = new Date(rawSession.createdAt);
+    const isValidDate = !Number.isNaN(createdAt.getTime());
+
     return {
       ...rawSession,
+      script: scriptKey,
+      scriptLabel: scriptLabels[scriptKey] || scriptKey,
+      scriptBadgeClass: scriptBadgeClassMap[scriptKey] || 'badge',
       ownerInitials: makeInitials(rawSession.owner),
-      createdAtDisplay: dateFormatter.format(createdAt),
-      createdAtIso: createdAt.toISOString()
+      createdAtDisplay: isValidDate ? dateFormatter.format(createdAt) : '--',
+      createdAtIso: isValidDate ? createdAt.toISOString() : ''
     };
   }
 
@@ -187,6 +207,9 @@
           </div>
         </td>
         <td>
+          <span class="${session.scriptBadgeClass}">${session.scriptLabel}</span>
+        </td>
+        <td>
           <span class="tag">:${session.port}</span>
         </td>
         <td>
@@ -213,7 +236,10 @@
               <p class="owner-meta">Session ID: ${session.id}</p>
             </div>
           </div>
-          <span class="tag">:${session.port}</span>
+          <div class="session-card__badges">
+            <span class="${session.scriptBadgeClass}">${session.scriptLabel}</span>
+            <span class="tag">:${session.port}</span>
+          </div>
         </header>
         <p class="session-card__meta">
           Started:
@@ -267,15 +293,16 @@
     }
   }
 
-  async function createSession(owner) {
+  async function createSession(owner, scriptKey) {
     await withGlobalLoading(async () => {
+      const selectedScript = Object.prototype.hasOwnProperty.call(scriptLabels, scriptKey) ? scriptKey : 'scriptA';
       const response = await fetch('/api/sessions', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/json'
         },
-        body: JSON.stringify({ owner })
+        body: JSON.stringify({ owner, script: selectedScript })
       });
 
       const data = await response.json().catch(() => ({}));
@@ -288,8 +315,11 @@
       const formatted = formatSession(data.session);
       sessions = [...sessions, formatted];
       renderSessions();
-      showMessage(`Session launched on port ${formatted.port}.`, 'success');
+      showMessage(`Session launched on port ${formatted.port} (${formatted.scriptLabel}).`, 'success');
       ownerInput.value = '';
+      if (scriptSelect) {
+        scriptSelect.value = 'scriptA';
+      }
       lastUpdatedAt = new Date();
       updateMetrics();
     });
@@ -320,11 +350,12 @@
   sessionForm.addEventListener('submit', (event) => {
     event.preventDefault();
     const owner = ownerInput.value.trim();
+    const script = scriptSelect ? scriptSelect.value : 'scriptA';
     if (!owner) {
       showMessage('Please enter an operator name.', 'error');
       return;
     }
-    createSession(owner).catch((error) => {
+    createSession(owner, script).catch((error) => {
       console.error(error);
       showMessage(error.message || 'Failed to start session.', 'error');
     });

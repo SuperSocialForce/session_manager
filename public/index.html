@@ -9,41 +9,6 @@
   </head>
   <body>
     <div id="app" class="app-shell">
-      <aside class="sidebar" aria-label="Main navigation">
-        <div class="sidebar__logo">
-          <span class="sidebar__glyph" aria-hidden="true">◎</span>
-        </div>
-        <nav class="sidebar__nav">
-          <button class="sidebar__button is-active" type="button" aria-label="Dashboard">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M12 4.6 5 10v9h5v-5h4v5h5v-9z"
-                fill="currentColor"
-              />
-            </svg>
-          </button>
-          <button class="sidebar__button" type="button" aria-label="Activity">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M4 6h16v2H4zm2 5h12v2H6zm3 5h6v2H9z"
-                fill="currentColor"
-              />
-            </svg>
-          </button>
-          <button class="sidebar__button" type="button" aria-label="Settings">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path
-                d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.07 7.07 0 0 0-1.62-.94l-.36-2.54a.5.5 0 0 0-.5-.43h-3.84a.5.5 0 0 0-.5.43l-.36 2.54a7.07 7.07 0 0 0-1.62.94l-2.39-.96a.5.5 0 0 0-.6.22L2.6 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.14.24.43.34.69.22l2.39-.96c.5.38 1.04.7 1.62.94l.36 2.54c.05.26.26.43.5.43h3.84c.24 0 .45-.17.5-.43l.36-2.54c.58-.24 1.12-.56 1.62-.94l2.39.96c.26.12.55.02.69-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.5A3.5 3.5 0 1 1 12 8a3.5 3.5 0 0 1 0 7.5Z"
-                fill="currentColor"
-              />
-            </svg>
-          </button>
-        </nav>
-        <div class="sidebar__user" aria-hidden="true">
-          <span class="sidebar__avatar">SM</span>
-        </div>
-      </aside>
-
       <div class="main-content">
         <header class="hero">
           <div class="hero__text">
@@ -91,6 +56,11 @@
                 autocomplete="off"
                 required
               />
+              <label class="session-form__label" for="script">Script</label>
+              <select class="session-form__select" id="script" name="script">
+                <option value="scriptA">Script A</option>
+                <option value="scriptB">Script B</option>
+              </select>
               <button class="session-form__button" type="submit" id="createSessionButton">
                 <span class="spinner" aria-hidden="true" hidden></span>
                 <span class="button-label">Launch Session</span>
@@ -120,6 +90,7 @@
                   <thead>
                     <tr>
                       <th>Owner</th>
+                      <th>Script</th>
                       <th>Port</th>
                       <th>Started At</th>
                       <th>Action</th>
